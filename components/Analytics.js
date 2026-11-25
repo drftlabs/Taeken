@@ -7,7 +7,7 @@ import { ping, ids } from "@/lib/analytics";
 export default function Analytics() {
   const path = usePathname();
   const cur = useRef({ pid: "", t0: 0, acc: 0, on: false });
-  const flush = () => { const c = cur.current; if (!c.pid) return; if (c.on) { c.acc += Date.now() - c.t0; c.t0 = Date.now(); } const dur = Math.round(c.acc / 1000); if (dur > 0) ping({ t: "leave", pid: c.pid, dur }); };
+  const flush = () => { const c = cur.current; if (!c.pid) return; if (c.on) { c.acc += Date.now() - c.t0; c.t0 = Date.now(); } const dur = Math.round(c.acc / 1000); if (dur > 2) ping({ t: "leave", pid: c.pid, dur }); };
   useEffect(() => {
     if (!path || path.startsWith("/admin")) return;
     flush();

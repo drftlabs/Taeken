@@ -9,6 +9,15 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // Public pages: cached at Vercel's edge for 60s (+ stale-while-revalidate). Private/dynamic routes are excluded.
+      {
+        source: "/:path((?!admin|api|account|checkout|cart|track|search|login|auth|payment|webhook|_next)[^/.]*)/:rest*",
+        headers: [{ key: "Cache-Control", value: "public, s-maxage=60, stale-while-revalidate=120" }],
+      },
+      {
+        source: "/",
+        headers: [{ key: "Cache-Control", value: "public, s-maxage=60, stale-while-revalidate=120" }],
+      },
       {
         source: "/(.*)",
         headers: [

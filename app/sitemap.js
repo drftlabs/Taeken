@@ -1,7 +1,7 @@
 import { getProducts, getCollections } from "@/lib/data";
 import { POLICY_LIST } from "@/lib/legalDefaults";
 import { SITE_URL } from "@/lib/format";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 export default async function sitemap() {
   const [p, c] = await Promise.all([getProducts(), getCollections()]);
   const now = new Date();

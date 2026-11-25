@@ -38,7 +38,8 @@ export default function ShopProvider({ children, shipping }) {
     let w = [];
     try { setItems(JSON.parse(localStorage.getItem("tk_cart") || "[]")); w = JSON.parse(localStorage.getItem("tk_wish") || "[]"); setWish(w); } catch {}
     setReady(true);
-    fetch("/api/wishlist").then((r) => (r.ok ? r.json() : null)).then((d) => {
+    let signed = false; try { signed = /(^|;\s*)sb-[^=]*auth-token/.test(document.cookie); } catch {}
+    if (signed) fetch("/api/wishlist").then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d) return;
       setEmail(d.email);
       const merged = [...new Set([...d.ids, ...w])];

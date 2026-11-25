@@ -2,7 +2,7 @@ import Link from "next/link";
 import MessageForm from "@/components/MessageForm";
 import { getSettings } from "@/lib/data";
 export const metadata = { title: "Contact us" };
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 export default async function Contact() {
   const s = await getSettings();
   return (

@@ -9,5 +9,5 @@ export async function GET(req) {
   if (!slugs.length) return NextResponse.json({ products: [], colors: [] });
   const [all, colors] = await Promise.all([getProducts(), getColors()]);
   const products = slugs.map((s) => all.find((p) => p.slug === s)).filter(Boolean);
-  return NextResponse.json({ products, colors });
+  return NextResponse.json({ products, colors }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" } });
 }

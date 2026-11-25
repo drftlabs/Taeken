@@ -9,15 +9,15 @@ export default function Footer({ settings, collections }) {
       <div className="checker" aria-hidden="true" />
       <div className="f-top">
         <div className="f-brand">
-          <Link className="logo" href="/" aria-label="Taeken, back to top"><img src="/logo.png" alt="Taeken" width="76" height="46" /></Link>
+          <Link prefetch={false} className="logo" href="/" aria-label="Taeken, back to top"><img src="/logo.png" alt="Taeken" width="76" height="46" /></Link>
           <a className="ig" href={ig ? `https://instagram.com/${ig}` : "#"} target={ig ? "_blank" : undefined} rel="noopener" aria-label="Taeken on Instagram">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none" /></svg><span>{ig ? "@" + ig : "Instagram"}</span>
           </a>
         </div>
         <div className="f-cols">
-          <div><h4>Shop</h4><Link href="/collections/all">All sneakers</Link>{collections.map((c) => <Link key={c.id} href={`/collections/${c.slug}`}>{c.name}</Link>)}</div>
-          <div><h4>Taeken</h4><Link href="/our-story">Our story</Link><Link href="/contact">Contact us</Link><Link href="/complaint">Raise a complaint</Link><TrackOpen className="f-link">Track order</TrackOpen><Link href="/account">Account / Log in</Link></div>
-          <div><h4>Legal</h4>{POLICY_LIST.map((p) => <Link key={p.slug} href={`/policies/${p.slug}`}>{p.title}</Link>)}</div>
+          <div><h4>Shop</h4><Link prefetch={false} href="/collections/all">All sneakers</Link>{collections.map((c) => <Link prefetch={false} key={c.id} href={`/collections/${c.slug}`}>{c.name}</Link>)}</div>
+          <div><h4>Taeken</h4><Link prefetch={false} href="/our-story">Our story</Link><Link prefetch={false} href="/contact">Contact us</Link><Link prefetch={false} href="/complaint">Raise a complaint</Link><TrackOpen className="f-link">Track order</TrackOpen><Link prefetch={false} href="/account">Account / Log in</Link></div>
+          <div><h4>Legal</h4>{POLICY_LIST.map((p) => <Link prefetch={false} key={p.slug} href={`/policies/${p.slug}`}>{p.title}</Link>)}</div>
         </div>
       </div>
       <div className="f-track">

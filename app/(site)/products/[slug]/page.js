@@ -14,7 +14,9 @@ import PixelEvent from "@/components/PixelEvent";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import { inr, SITE_URL, kanjiPair } from "@/lib/format";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+export const dynamicParams = true;
+export async function generateStaticParams() { return []; } // pages are built on first visit, then cached (ISR)
 
 export async function generateMetadata({ params }) {
   const p = await getProductBySlug(params.slug);

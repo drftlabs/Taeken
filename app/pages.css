@@ -9,8 +9,8 @@
 /* collection */
 .col-head{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:clamp(36px,5vw,64px);padding-bottom:24px;border-bottom:1px solid var(--line)}
 .sortbar{display:flex;gap:6px;flex-wrap:wrap}
-.sortbar a{padding:9px 14px;border:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--concrete);transition:.28s}
-.sortbar a:hover,.sortbar a.on{border-color:var(--chalk);color:var(--chalk)}.sortbar a.on{background:var(--chalk);color:var(--obsidian)}
+.sortbar a,.sortbar button{padding:9px 14px;border:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--concrete);transition:.28s}
+.sortbar a:hover,.sortbar a.on,.sortbar button:hover,.sortbar button.on{border-color:var(--chalk);color:var(--chalk)}.sortbar a.on,.sortbar button.on{background:var(--chalk);color:var(--obsidian)}
 .empty-state{padding:60px 0;color:var(--concrete)}
 /* product page */
 .pdp{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(30px,5vw,80px);align-items:start}

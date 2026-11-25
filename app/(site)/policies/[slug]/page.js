@@ -4,7 +4,9 @@ import Prose from "@/components/Prose";
 import { getSettings, getPageOverride } from "@/lib/data";
 import { DEFAULTS, POLICY_LIST, fillTokens } from "@/lib/legalDefaults";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+export const dynamicParams = true;
+export async function generateStaticParams() { return []; } // pages are built on first visit, then cached (ISR)
 const find = (slug) => POLICY_LIST.find((p) => p.slug === slug);
 
 export async function generateMetadata({ params }) { const p = find(params.slug); return { title: p ? p.title : "Policy" }; }

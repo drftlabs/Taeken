@@ -12,7 +12,7 @@ import TrackModal from "@/components/TrackModal";
 import { shippingCfg } from "@/lib/pricing";
 import { getSettings, getCollections } from "@/lib/data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function SiteLayout({ children }) {
   const [settings, collections] = await Promise.all([getSettings(), getCollections()]);

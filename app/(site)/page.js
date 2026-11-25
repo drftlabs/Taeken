@@ -5,7 +5,7 @@ import WhyTaeken from "@/components/WhyTaeken";
 import { getSettings } from "@/lib/data";
 import { shippingCfg } from "@/lib/pricing";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function Home() {
   const [blocks, slides, collections, colors] = await Promise.all([getBlocks(), getSlides(), getCollections(), getColors()]);
