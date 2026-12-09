@@ -9,17 +9,25 @@ export default function RiskSettings({ initial }) {
   return (
     <div className="panel">
       <h2 style={{ marginTop: 0 }}>Order risk rules</h2>
-      <p className="mut" style={{ fontSize: 13 }}>Staff-only. Customers never see these rules or why a token is asked. <b>Mark risky</b> puts the order in the “call to check” list. <b>Ask token</b> asks a cash-on-delivery customer to pay a small advance online (deducted from the total).</p>
+      <p className="mut" style={{ fontSize: 13 }}>Every order is checked against the rules below. For each rule choose what happens when it matches: <b>Mark Risky</b> (your team sees “Risky: call and check” on the order) and <b>Ask token</b> (a customer paying by cash on delivery must first pay the token online, and pays the rest on delivery). A rule with neither ticked is off. Customers never see the word risky or the reasons.</p>
       <div className="af">
         <div className="field"><label>Mode</label><select className="in" value={c.mode} onChange={(e) => setC({ ...c, mode: e.target.value })}><option value="on">On: mark risky and ask tokens</option><option value="record">Record only: mark risky, never ask a token</option><option value="off">Off: do nothing</option></select></div>
-        <div className="field"><label>Token amount (Rs)</label><input className="in" type="number" min="1" value={c.tokenAmount} onChange={(e) => setC({ ...c, tokenAmount: e.target.value })} /></div>
+        <div className="field"><label>Token amount for cash on delivery (Rs)</label><input className="in" type="number" min="1" value={c.tokenAmount} onChange={(e) => setC({ ...c, tokenAmount: e.target.value })} /></div>
       </div>
-      <div className="tblwrap"><table className="tbl"><thead><tr><th>#</th><th>Rule</th><th>Limit</th><th>Mark risky</th><th>Ask token</th></tr></thead><tbody>
-        {RULES.map((r) => <tr key={r.id}><td>{r.n}</td><td>{r.label}</td>
-          <td>{r.limit ? <><input className="in" style={{ width: 90 }} type="number" min="1" value={c.rules[r.id].limit} onChange={(e) => rule(r.id, { limit: e.target.value })} /> <span className="mut">{r.unit}</span></> : <span className="mut">-</span>}</td>
-          <td><input type="checkbox" checked={!!c.rules[r.id].risky} onChange={(e) => rule(r.id, { risky: e.target.checked })} /></td>
-          <td><input type="checkbox" checked={!!c.rules[r.id].token} onChange={(e) => rule(r.id, { token: e.target.checked })} /></td></tr>)}
-      </tbody></table></div>
+      {RULES.map((r) => (
+        <div key={r.id} className="panel" style={{ margin: "10px 0", padding: 14 }}>
+          <b>{r.n}. {r.label}</b>
+          <p className="mut" style={{ fontSize: 12.5, margin: "4px 0 8px" }}>{r.desc}</p>
+          {r.limit && <div className="field" style={{ maxWidth: 220 }}><label>{r.limitLabel || r.unit}</label><input className="in" type="number" min={r.zeroOk ? 0 : 1} value={c.rules[r.id].limit} onChange={(e) => rule(r.id, { limit: e.target.value })} /></div>}
+          {(r.opts || []).map((o) => <label key={o.key} style={{ display: "flex", gap: 8, fontSize: 13, margin: "6px 0" }}><input type="checkbox" checked={!!c.rules[r.id][o.key]} onChange={(e) => rule(r.id, { [o.key]: e.target.checked })} />{o.label}</label>)}
+          <div className="bar-actions" style={{ margin: "6px 0 0" }}>
+            <label style={{ display: "flex", gap: 6, fontSize: 13 }}><input type="checkbox" checked={!!c.rules[r.id].risky} onChange={(e) => rule(r.id, { risky: e.target.checked })} />Mark Risky (call and check)</label>
+            <label style={{ display: "flex", gap: 6, fontSize: 13 }}><input type="checkbox" checked={!!c.rules[r.id].token} onChange={(e) => rule(r.id, { token: e.target.checked })} />Ask token (cash on delivery)</label>
+          </div>
+        </div>))}
+      <p className="mut" style={{ fontSize: 13 }}>Also: a phone number you mark Trusted on an order page is never flagged, and one marked Always flag is always Risky.</p>
+      <div className="field" style={{ maxWidth: 260 }}><label>Remember a PIN&apos;s COD answer (hours)</label><input className="in" type="number" min="1" max="168" value={c.codCacheHours} onChange={(e) => setC({ ...c, codCacheHours: e.target.value })} /></div>
+      <p className="mut" style={{ fontSize: 12.5 }}>Cash on delivery by PIN uses the lists &ldquo;COD off PINs&rdquo; and &ldquo;COD confirmed PINs&rdquo; in the Delivery settings above. A courier check (for example Shadowfax) is not connected yet.</p>
       <div className="bar-actions">
         <button className="abtn" disabled={pending} onClick={() => start(async () => { const r = await saveRiskSettings(c); setMsg(r.error ? { err: r.error } : { ok: "Risk rules saved" }); })}>{pending ? "Saving…" : "Save risk rules"}</button>
         {msg && <span style={{ fontSize: 13, color: msg.err ? "#ff9a9a" : "#7fe0a0" }}>{msg.err || msg.ok}</span>}

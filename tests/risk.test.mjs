@@ -65,3 +65,15 @@ test("COD by PIN order of checks", () => {
   assert.equal(codPinAnswer("110002", {}).available, undefined);
   assert.equal(codPinAnswer("110002", { courierConfigured: true }).available, null);
 });
+test("delivered earlier order clears the same-IP rule", () => { assert.ok(ids(ev({ ipOtherIdentities: 2 })).includes("same_ip_new_identity")); assert.ok(!ids(ev({ ipOtherIdentities: 2, lastDelivered: true })).includes("same_ip_new_identity")); });
+test("high value 0 turns the amount check off; order value (not total) is used", () => {
+  assert.equal(ev({ total: 9000 }, { rules: { high_value: { limit: 0 } } }).tokenRequired, false);
+  assert.equal(ev({ total: 5600, orderValue: 4900 }).tokenRequired, false);
+  assert.equal(ev({ total: 5600, orderValue: 5100 }).tokenRequired, true);
+});
+test("checkout-too-fast skips visits that began on checkout (default), unless switched off", () => {
+  assert.ok(!ids(ev({ secsToCheckout: 3, directCheckout: true })).includes("fast_to_checkout"));
+  assert.ok(ids(ev({ secsToCheckout: 3, directCheckout: true }, { rules: { fast_to_checkout: { skipDirect: false } } })).includes("fast_to_checkout"));
+});
+test("PIN changed after a Google pick counts as typed", () => { assert.ok(ids(ev({ addressSource: "google", googlePinChanged: true })).includes("address_typed")); assert.ok(!ids(ev({ addressSource: "google", googlePinChanged: true, googleDown: true })).includes("address_typed")); });
+test("duplicate look-back days and IP window are configurable", () => { const c = normalizeConfig({ rules: { duplicate: { limit: 10 }, same_ip_new_identity: { limit: 3 } } }); assert.equal(c.rules.duplicate.limit, 10); assert.equal(c.rules.same_ip_new_identity.limit, 3); assert.equal(c.codCacheHours, 24); });

@@ -22,7 +22,7 @@ export async function POST(req) {
     const s = await getSettings(), p = await prepare(sb, body, s);
     if (p.fail || !/^\d{6}$/.test(p.address.pin)) return NextResponse.json(quiet, NO);
     const price = priceOrder({ subtotal: p.subtotal, method: "cod", cfg: p.cfg, discount: p.rule });
-    const a = await assess(sb, { req, body, customer: p.customer, address: p.address, geo: p.geo, items: p.items, total: price.total, method: "cod", s, vid: p.vid, googleDown: p.googleDown, googleState: p.geo?.googleState });
+    const a = await assess(sb, { req, body, customer: p.customer, address: p.address, geo: p.geo, items: p.items, total: price.total, orderValue: Math.max(0, p.subtotal - (price.discount || 0)), method: "cod", s, vid: p.vid, googleDown: p.googleDown, googleState: p.geo?.googleState });
     const codOk = a.cod.available !== false;
     const advance = a.res.tokenRequired ? tokenSplit(price.total, a.res.tokenAmount).advance : 0;
     try { await sb.from("checkout_risk").insert({ phone: String(p.customer.phone).replace(/\D/g, "").slice(-10), vid: p.vid || null, ip_hash: a.ipHash, total: price.total, verdict: a.res.applies ? (a.res.risky ? "risky" : "ok") : null, reasons: a.res.reasons, token_required: advance > 0, advance, mode: a.res.mode }); } catch {}

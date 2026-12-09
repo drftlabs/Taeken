@@ -44,7 +44,7 @@ export async function POST(req) {
 
   // COD at a PIN where the courier / admin says no COD: refuse with the saving, never silently switch
   const base0 = priceOrder({ subtotal, method, cfg, discount: rule });
-  const risk = await assess(sb, { req, body, customer, address, geo, items, total: base0.total, method, s, vid, googleDown: p.googleDown, googleState: geo?.googleState }).catch((e) => { console.error("[risk]", e.message); return null; });
+  const risk = await assess(sb, { req, body, customer, address, geo, items, total: base0.total, orderValue: Math.max(0, subtotal - (base0.discount || 0)), method, s, vid, googleDown: p.googleDown, googleState: geo?.googleState }).catch((e) => { console.error("[risk]", e.message); return null; });
   if (method === "cod" && risk?.cod.available === false) {
     const onl = priceOrder({ subtotal, method: "online", cfg, discount: rule }), save = Math.max(0, base0.total - onl.total);
     return NextResponse.json({ error: `Cash on delivery isn't available for this PIN. Pay online${save > 0 ? ` and save ${inr(save)}` : ""}.`, codOff: true }, { status: 422 });
