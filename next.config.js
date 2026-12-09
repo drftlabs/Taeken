@@ -2,6 +2,8 @@
 const nextConfig = {
   eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,
+  // the server-only PIN list must be shipped with the functions that read it
+  experimental: { outputFileTracingIncludes: { "/api/address/*": ["./data/pins.json"], "/api/checkout/*": ["./data/pins.json"] } },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**.supabase.co", pathname: "/storage/v1/object/public/**" }],
     minimumCacheTTL: 31536000,

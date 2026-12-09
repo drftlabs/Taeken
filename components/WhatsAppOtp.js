@@ -54,7 +54,7 @@ export default function WhatsAppOtp({ phone, onVerified, onClose }) {
             {state === "error" && <><p className="otp-sub bad">{msg}</p>{ref && <p className="otp-sub" style={{ fontSize: 11, opacity: .6 }}>Reference: {ref}</p>}</>}
             {(state === "ready" || state === "checking") && <p className="otp-sub">We sent a 4-digit code to WhatsApp <b>{pretty}</b>. Enter it to place your order.</p>}
             {test && <p className="otp-test">Test mode: your code is <b>{test}</b></p>}
-            <div className={"otp-in" + (shake ? " shake" : "")}>
+            <div data-clarity-mask="true" className={"otp-in" + (shake ? " shake" : "")}>
               {digits.map((d, i) => <input key={i} ref={refs[i]} value={d} inputMode="numeric" pattern="[0-9]*" maxLength={i === 0 ? 4 : 1} autoComplete={i === 0 ? "one-time-code" : "off"} aria-label={`Digit ${i + 1}`} disabled={state !== "ready"} onChange={(e) => onChange(i, e.target.value)} onKeyDown={(e) => onKey(i, e)} onFocus={(e) => e.target.select()} />)}
             </div>
             {state === "checking" && <p className="otp-sub">Checking…</p>}

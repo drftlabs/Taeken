@@ -105,3 +105,8 @@ tr.clk{cursor:pointer}tr.clk:focus-visible{outline:2px solid var(--red);outline-
 @media(max-width:700px){.two{grid-template-columns:1fr}.kpi>b{font-size:24px}}
 .kv{width:100%;border-collapse:collapse;font-size:13px}.kv td{padding:7px 0;border-bottom:1px solid #26262a;vertical-align:top}.kv td:first-child{color:var(--a-mut);width:42%;padding-right:10px}
 .adm h1 .pill{font-size:11px;vertical-align:middle;margin-left:4px}
+
+/* Visitors filters fit narrow phones */
+@media(max-width:560px){.vis-filters{width:100%}.vis-filters .in{flex:1 1 100%;min-width:0;max-width:100%;width:100%!important}.vis-filters .abtn{flex:1 1 auto}}
+
+.nav-n{display:inline-block;margin-left:8px;min-width:18px;padding:0 6px;border-radius:9px;background:#d32f2f;color:#fff;font-size:11px;font-weight:800;text-align:center;line-height:18px}

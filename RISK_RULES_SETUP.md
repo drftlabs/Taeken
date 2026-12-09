@@ -57,3 +57,6 @@ Order: full name, email, phone, house/flat no. (with the compact "Use current lo
 - Several customers behind one shared connection (office, college wifi) can trigger rule 2. Turn it off or use "Trusted" on regulars.
 - The PIN list stays in `data/pins.json` on the server (not a database table).
 - The per-minute limiter resets when Vercel starts a new instance; it is a courtesy guard.
+
+## 0. Why this zip is bigger (read first)
+Your first deploy of the risk update failed with "Module not found" because the earlier big update (address check, Clarity, WhatsApp messages: 73 files) had not been uploaded to GitHub. This zip contains that earlier update AND the risk update together, so upload ALL of it (keep the folder structure, replace when asked). Also run `supabase/migration_9.sql`, `migration_10.sql`, `migration_11.sql` and `migration_12.sql` if you have not yet. `package.json` is not included. `next.config.js` is included (it ships the PIN list with the checkout routes).

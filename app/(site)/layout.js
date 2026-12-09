@@ -3,6 +3,7 @@ import Header from "@/components/Header";
 import PageGuard from "@/components/PageGuard";
 import MetaPixel from "@/components/MetaPixel";
 import Analytics from "@/components/Analytics";
+import Clarity from "@/components/Clarity";
 import Ticker from "@/components/Ticker";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
@@ -23,6 +24,7 @@ export default async function SiteLayout({ children }) {
       <a className="skip" href="#main">Skip to content</a>
       <PageGuard />
       <Analytics />
+      <Clarity id={settings.clarity_id || process.env.NEXT_PUBLIC_CLARITY_ID} />
       <MetaPixel id={settings.meta_pixel_id || process.env.NEXT_PUBLIC_META_PIXEL_ID} />
       <Header ticker={<Ticker items={settings.ticker} freeMin={settings.free_shipping_min} />} />
       <main id="main">{children}</main>

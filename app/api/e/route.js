@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { serviceClient } from "@/lib/supabase/server";
+import { BOT, actionFor } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
-const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python|axios|node-fetch/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const cut = (v, n = 120) => String(v ?? "").slice(0, n);
 const dec = (v) => { try { return decodeURIComponent(v || ""); } catch { return v || ""; } };
@@ -18,7 +18,11 @@ export async function POST(req) {
     const sid = cut(b.sid, 60), vid = cut(b.vid, 60), t = b.t;
     if (!sid) return done();
     if (t === "leave") {
-      if (UUID.test(b.pid || "")) await sb.from("site_events").update({ duration: Math.max(0, Math.min(1800, parseInt(b.dur) || 0)) }).eq("id", b.pid);
+      if (UUID.test(b.pid || "")) {
+        const dur = Math.max(0, Math.min(1800, parseInt(b.dur) || 0));
+        const { error } = await sb.rpc("track_leave", { p_pid: b.pid, p_vid: vid || null, p_dur: dur });
+        if (error) await sb.from("site_events").update({ duration: dur }).eq("id", b.pid);   // migration_10 not run yet
+      }
       return done();
     }
     if (!["view", "cart", "checkout"].includes(t)) return done();
@@ -34,7 +38,9 @@ export async function POST(req) {
       city: cut(dec(h.get("x-vercel-ip-city")), 60) || null, region: cut(h.get("x-vercel-ip-country-region"), 20) || null, country: cut(h.get("x-vercel-ip-country"), 4) || null,
     };
     if (t === "view" && UUID.test(b.pid || "")) row.id = b.pid;
-    await sb.from("site_events").insert(row);
+    // one round trip: saves the event and updates the visitor row (migration_10). Falls back to the plain insert before that migration is run.
+    const { error } = await sb.rpc("track_event", { p_id: row.id || null, p_sid: row.sid, p_vid: row.vid || null, p_type: t, p_path: row.path, p_ref: row.ref, p_source: row.source, p_device: row.device, p_city: row.city, p_region: row.region, p_country: row.country, p_action: actionFor(t, path) });
+    if (error) await sb.from("site_events").insert(row);
   } catch {}
   return done();
 }

@@ -15,7 +15,7 @@ export default function AdminLogin() {
   return (
     <form onSubmit={go}>
       <div><label className="lbl" htmlFor="ae">User ID or email</label><input id="ae" className="in" type="text" required autoComplete="username" value={e} onChange={(x) => setE(x.target.value)} /></div>
-      <div style={{ marginTop: 12 }}><label className="lbl" htmlFor="ap">Password</label><input id="ap" className="in" type="password" required autoComplete="current-password" value={p} onChange={(x) => setP(x.target.value)} /></div>
+      <div data-clarity-mask="true" style={{ marginTop: 12 }}><label className="lbl" htmlFor="ap">Password</label><input id="ap" className="in" type="password" required autoComplete="current-password" value={p} onChange={(x) => setP(x.target.value)} /></div>
       {err && <p className="flash err">{err}</p>}
       <button className="abtn" style={{ marginTop: 16 }} disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
     </form>

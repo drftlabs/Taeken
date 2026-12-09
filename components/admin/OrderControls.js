@@ -13,7 +13,7 @@ export default function OrderControls({ order, canDelete = false }) {
   const [msg, setMsg] = useState(null), [pending, start] = useTransition(), router = useRouter();
   const s = (k) => (v) => setO((x) => ({ ...x, [k]: v }));
   const opts = [...FLOW, "refunded"].map((k) => [k, STAGE[k]]);
-  const run = (fn) => start(async () => { const r = await fn(); setMsg(r?.error ? { err: r.error } : { ok: r?.ok === true && r.restocked === false ? "Done (stock could not be restored automatically, check Inventory)" : "Done" }); router.refresh(); });
+  const run = (fn) => start(async () => { const r = await fn(); setMsg(r?.error ? { err: r.error } : { ok: r?.ok === true && r.restocked === false ? "Done (stock could not be restored automatically, check Inventory)" : r?.whatsapp ? "Saved · WhatsApp " + r.whatsapp : "Done" }); router.refresh(); });
   const save = (patch = {}) => run(() => updateOrder(order.id, { ...o, ...patch }));
   const idx = FLOW.indexOf(order.status);
 

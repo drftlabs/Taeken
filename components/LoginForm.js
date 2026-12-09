@@ -28,7 +28,7 @@ export default function LoginForm() {
   return (
     <form className="form" onSubmit={verify}>
       <p className="msg-ok">We sent a code to <b>{email}</b>. It can take a minute. Check spam too.</p>
-      <div className="field"><label htmlFor="c">Code</label><input id="c" required inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(x) => setCode(x.target.value)} /></div>
+      <div className="field" data-clarity-mask="true"><label htmlFor="c">Code</label><input id="c" required inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(x) => setCode(x.target.value)} /></div>
       {err && <p className="msg-err" role="alert">{err}</p>}
       <button className="btn formbtn" disabled={busy}>{busy ? "Checking…" : "Log in"}</button>
       <button type="button" className="link" style={{ justifySelf: "start" }} onClick={() => { setStep("email"); setCode(""); }}>Use a different email</button>
