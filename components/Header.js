@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useShop } from "./ShopProvider";
+import "./logo-cut.css";
 
 export default function Header({ ticker }) {
   const { count, setDrawer, pulse } = useShop();
@@ -24,7 +25,15 @@ export default function Header({ ticker }) {
           </nav>
           <button className="ib sm" aria-label="Search" aria-expanded={search} onClick={() => setSearch(!search)}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg></button>
         </div>
-        <Link className="logo" href="/" aria-label="Taeken home"><img src="/logo.png" alt="Taeken" width="46" height="28" /></Link>
+        <Link className="logo kt" href="/" aria-label="Taeken home">
+          {/* katana cut: the mark is drawn twice, each half clipped along the cut line; a red slash sweeps through, the halves slide apart and settle */}
+          <span className="kt-stage">
+            <img className="kt-a" src="/logo.png" alt="Taeken" width="52" height="32" />
+            <img className="kt-b" src="/logo.png" alt="" aria-hidden="true" width="52" height="32" />
+            <i className="kt-glint" aria-hidden="true" />
+            <i className="kt-slash" aria-hidden="true" />
+          </span>
+        </Link>
         <div className="tools">
           <Link className="ib sm" href="/account" aria-label="Account: log in or sign up"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.2-6.5 8-6.5s7 2 8 6.5" /></svg></Link>
           <button ref={bagRef} data-bag className="bagbtn" aria-label={`Open shopping bag, ${count} item${count === 1 ? "" : "s"}`} onClick={() => setDrawer(true)}>

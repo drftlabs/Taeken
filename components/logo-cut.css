@@ -1,0 +1,33 @@
+/* Header logo: katana cut and reveal.
+   0.1s: a red slash is drawn through the mark -> the two halves appear, slide apart along the cut and settle.
+   Then every 9s the blade passes again (small shift + red glint across the mark). CSS only; off for "reduce motion". */
+.bar .logo.kt{width:52px;overflow:visible}
+.kt-stage{position:relative;display:block;width:52px;aspect-ratio:772/470;overflow:visible}
+.kt-stage img{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform}
+.kt-a{clip-path:polygon(0 0,28.4% 0,72.4% 100%,0 100%)}
+.kt-b{clip-path:polygon(27.6% 0,100% 0,100% 100%,71.6% 100%)}
+
+/* the halves: slide apart along the perpendicular of the cut (about 4px) and settle */
+.kt-a{animation:kt-a-in 1s cubic-bezier(.2,.8,.2,1) .15s backwards,kt-a-loop 9s cubic-bezier(.3,.7,.2,1) 4s infinite}
+.kt-b{animation:kt-b-in 1s cubic-bezier(.2,.8,.2,1) .15s backwards,kt-b-loop 9s cubic-bezier(.3,.7,.2,1) 4s infinite}
+@keyframes kt-a-in{0%,22%{opacity:0;transform:translate(-5px,3.5px)}23%{opacity:1;transform:translate(-5px,3.5px)}100%{opacity:1;transform:none}}
+@keyframes kt-b-in{0%,22%{opacity:0;transform:translate(5px,-3.5px)}23%{opacity:1;transform:translate(5px,-3.5px)}100%{opacity:1;transform:none}}
+@keyframes kt-a-loop{0%,2%{transform:none}3%{transform:translate(-2px,1.4px)}8%{transform:none}}
+@keyframes kt-b-loop{0%,2%{transform:none}3%{transform:translate(2px,-1.4px)}8%{transform:none}}
+
+/* the blade: a thin red line along the cut, drawn top to bottom */
+.kt-slash{position:absolute;left:10.7px;top:-5.7px;width:2px;height:54px;margin-left:-1px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(#fff,#ff4a50 35%,#D7262B 70%,transparent);box-shadow:0 0 8px 1px rgba(215,38,43,.85);
+  transform-origin:50% 0;transform:rotate(-35.6deg) scaleY(0);opacity:0;
+  animation:kt-slash-in .75s cubic-bezier(.5,0,.2,1) .1s backwards,kt-slash-loop 9s linear 4s infinite}
+@keyframes kt-slash-in{0%{opacity:1;transform:rotate(-35.6deg) scaleY(0)}28%{opacity:1;transform:rotate(-35.6deg) scaleY(1)}100%{opacity:0;transform:rotate(-35.6deg) scaleY(1)}}
+@keyframes kt-slash-loop{0%,2%{opacity:0;transform:rotate(-35.6deg) scaleY(0)}2.5%{opacity:1;transform:rotate(-35.6deg) scaleY(0)}4%{opacity:1;transform:rotate(-35.6deg) scaleY(1)}8%{opacity:0;transform:rotate(-35.6deg) scaleY(1)}100%{opacity:0}}
+
+/* the glint: red-white light slides across the mark itself (masked by the logo shape) */
+.kt-glint{position:absolute;inset:0;pointer-events:none;opacity:0;
+  -webkit-mask:url(/logo.png) center/100% 100% no-repeat;mask:url(/logo.png) center/100% 100% no-repeat;
+  background:linear-gradient(105deg,transparent 40%,rgba(215,38,43,.95) 46%,#fff 50%,rgba(215,38,43,.95) 54%,transparent 60%) 120% 0/260% 100% no-repeat;
+  animation:kt-glint 9s ease-in-out 4s infinite}
+@keyframes kt-glint{0%,10%{opacity:0;background-position:120% 0}11%{opacity:1;background-position:120% 0}22%{opacity:1;background-position:-20% 0}23%,100%{opacity:0}}
+
+@media(prefers-reduced-motion:reduce){.kt-a,.kt-b,.kt-slash,.kt-glint{animation:none!important}.kt-slash,.kt-glint{display:none}}
