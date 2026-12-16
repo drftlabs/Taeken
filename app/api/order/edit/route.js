@@ -54,7 +54,7 @@ export async function POST(req) {
     const chk = d ? checkDiscount({ ...d, expires_at: null, max_uses: null, active: true }, subtotal) : { ok: false };   // the customer already holds this code
     if (chk.ok) rule = chk.rule; else droppedCode = true;
   }
-  const price = priceOrder({ subtotal, method: o.payment_method === "cod" ? "cod" : "online", cfg, discount: rule });
+  const price = priceOrder({ subtotal, method: o.payment_method === "cod" ? "cod" : "online", plan: o.pay_plan || (o.payment_method === "cod" ? "full" : ""), cfg, discount: rule });
   const money = settle(o, price.total); if (!money.ok) return no(money.error, 409);
 
   const a = b.address || {}, oa = o.shipping_address || {};

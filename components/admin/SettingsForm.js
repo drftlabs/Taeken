@@ -16,11 +16,23 @@ const G = [
     { name: "free_shipping_min", label: "Free shipping above (₹)", type: "number" }, { name: "shipping_fee", label: "Flat shipping fee (₹)", type: "number" },
     { name: "dispatch_days", label: "Dispatch time (text)", type: "text" }, { name: "delivery_days", label: "Delivery time (text)", type: "text" },
     { name: "return_days", label: "Return window (days)", type: "number" }, { name: "exchange_days", label: "Exchange window (days)", type: "number" }, { name: "refund_days", label: "Refund processing (business days)", type: "number" }]],
-  ["Cash on delivery & contact", [
-    { name: "cod_enabled", label: "Offer cash on delivery (COD)", type: "checkbox" },
-    { name: "cod_prepaid_pct", label: "COD: % paid online upfront", type: "number", help: "10 = customer pays 10% via Razorpay, the rest in cash. 0 = pure cash on delivery: nothing is paid online, the customer pays the full amount (plus the COD fee) in cash." },
-    { name: "cod_otp", label: "Confirm 0% COD orders with a WhatsApp code", type: "checkbox", help: "Only applies when the upfront % above is 0. The customer gets a 4-digit WhatsApp code and the order is placed as soon as they enter it. Turn this on ONLY after WhatsApp is set up (see WHATSAPP_SETUP.md). With a % above 0 no code is asked." },
-    { name: "cod_fee", label: "COD delivery fee (₹)", type: "number", help: "Added to every COD order and shown at checkout." },
+  ["Online payment offer", [
+    { name: "online_disc_type", label: "Discount for paying online", type: "select", options: [["none", "No discount"], ["percent", "Percentage off"], ["flat", "Fixed rupees off"]], help: "Taken off after any coupon code, before shipping is worked out." },
+    { name: "online_disc_value", label: "Discount value (% or ₹, as chosen above)", type: "number" },
+    { name: "online_disc_max", label: "Maximum discount (₹), for percentage only", type: "number", help: "e.g. 10% off but never more than ₹300. 0 = no cap." },
+    { name: "online_ship_mode", label: "Delivery charge on online orders", type: "select", options: [["min", "Free above the minimum order, otherwise paid"], ["free", "Always free"], ["paid", "Always paid (flat fee)"]], help: "The minimum order and the flat fee are set in Shipping & policies above." }]],
+  ["Cash on delivery options & contact", [
+    { name: "cod_enabled", label: "Offer cash on delivery (COD)", type: "checkbox", help: "When the customer picks COD they see the options below." },
+    { name: "cod_p1_pct", label: "Option 1: pay this % now (0 = option off)", type: "number", help: "Opens Razorpay for this share; the balance is paid in cash on delivery. No COD charge on this option." },
+    { name: "cod_p1_save", label: "Option 1: customer saves (₹)", type: "number", help: "e.g. 100 or 200. 0 = no saving." },
+    { name: "cod_p1_free_ship", label: "Option 1: free delivery", type: "checkbox" },
+    { name: "cod_p2_pct", label: "Option 2: pay this % now (0 = option off)", type: "number", help: "A second choice, for example 5% now and save more or less than option 1." },
+    { name: "cod_p2_save", label: "Option 2: customer saves (₹)", type: "number" },
+    { name: "cod_p2_free_ship", label: "Option 2: free delivery", type: "checkbox" },
+    { name: "cod_full_on", label: "Offer “pay everything on delivery”", type: "checkbox", help: "Nothing paid online. The order is confirmed on WhatsApp when the setting below is ticked." },
+    { name: "cod_fee", label: "COD charge for paying everything on delivery (₹)", type: "number", help: "e.g. 99 or 100. Not charged on option 1 or 2." },
+    { name: "cod_full_ship", label: "Also charge normal shipping on “pay everything on delivery”", type: "checkbox", help: "Uses the flat fee and the free-shipping minimum from Shipping & policies." },
+    { name: "cod_otp", label: "Confirm “pay everything on delivery” orders with a WhatsApp code", type: "checkbox", help: "The customer gets a 4-digit WhatsApp code and the order is placed as soon as they enter it. Needs the WhatsApp OTP setup." },
     { name: "whatsapp", label: "WhatsApp number (with country code)", type: "text", help: "e.g. 919876543210. Shows a chat button on the site. Blank = hidden." },
     { name: "meta_pixel_id", label: "Meta (Facebook) Pixel ID", type: "text", help: "Digits only, from Meta Events Manager. Tracks PageView, ViewContent, AddToCart, InitiateCheckout and Purchase for your ads. Blank = off." }]],
   ["Address check (India)", [

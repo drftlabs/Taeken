@@ -19,9 +19,10 @@ export async function POST(req) {
     const sb = serviceClient(); if (!sb) return NextResponse.json(quiet, NO);
     let body; try { body = await req.json(); } catch { return NextResponse.json(quiet, NO); }
     body.method = "cod";
+    if (String(body.plan || "full") !== "full") return NextResponse.json(quiet, NO);   // part-pay options are already an advance: no token
     const s = await getSettings(), p = await prepare(sb, body, s);
     if (p.fail || !/^\d{6}$/.test(p.address.pin)) return NextResponse.json(quiet, NO);
-    const price = priceOrder({ subtotal: p.subtotal, method: "cod", cfg: p.cfg, discount: p.rule });
+    const price = priceOrder({ subtotal: p.subtotal, method: "cod", plan: "full", cfg: p.cfg, discount: p.rule });
     const a = await assess(sb, { req, body, customer: p.customer, address: p.address, geo: p.geo, items: p.items, total: price.total, orderValue: Math.max(0, p.subtotal - (price.discount || 0)), method: "cod", s, vid: p.vid, googleDown: p.googleDown, googleState: p.geo?.googleState });
     const codOk = a.cod.available !== false;
     const advance = a.res.tokenRequired ? tokenSplit(price.total, a.res.tokenAmount).advance : 0;

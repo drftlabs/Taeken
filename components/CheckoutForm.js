@@ -7,7 +7,7 @@ import { inr, STATES, etaRange } from "@/lib/format";
 import { track } from "@/lib/track";
 import { ping, ids } from "@/lib/analytics";
 import { clarityTag } from "./Clarity";
-import { priceOrder } from "@/lib/pricing";
+import { priceOrder, codPartOptions } from "@/lib/pricing";
 import AddressFields from "./AddressFields";
 import { Arrow } from "./Media";
 import { optimg } from "@/lib/img";
@@ -20,6 +20,15 @@ function loadRzp() {
   });
 }
 const CSS = `
+.cod-plans{display:grid;gap:8px;margin-top:10px}
+.plan{position:relative;display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:start;padding:14px;border:1px solid #333;background:#1c1c1e;cursor:pointer}
+.plan.on{border-color:#D7262B;background:#221819}
+.plan input{position:absolute;opacity:0}
+.plan .dot{width:18px;height:18px;border:2px solid #777;border-radius:50%;margin-top:2px;position:relative}
+.plan.on .dot{border-color:#D7262B}.plan.on .dot:after{content:"";position:absolute;inset:3px;border-radius:50%;background:#D7262B}
+.plan .pt b{display:block;font-size:14px}.plan .pt small{display:block;color:#aaa;margin-top:2px}
+.plan .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.plan .chips i{font-style:normal;font-size:11px;letter-spacing:.04em;padding:3px 8px;border:1px solid #3a3a3d;color:#cfcdc7}.plan .chips i.g{border-color:#2f7d4f;color:#7fe0a0}
+.plan .pa{font-weight:700;white-space:nowrap}
 .house-row{display:flex;gap:8px;align-items:stretch}.house-row input{flex:1;min-width:0}
 .loc-sm{flex:none;padding:0 10px;white-space:nowrap;font-size:11px;letter-spacing:.06em;gap:6px}
 @media(max-width:420px){.loc-sm span{display:none}.loc-sm{padding:0 12px}}
@@ -39,7 +48,7 @@ export default function CheckoutForm({ modal = false, onClose }) {
   const [f, setF] = useState(EMPTY), [geo, setGeo] = useState(null);
   const [method, setMethod] = useState("online"), [code, setCode] = useState(""), [rule, setRule] = useState(null), [codeMsg, setCodeMsg] = useState(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [otp, setOtp] = useState(false), otpTok = useRef("");
-  const [eta, setEta] = useState(""), [wa, setWa] = useState(false);
+  const [eta, setEta] = useState(""), [plan, setPlan] = useState(""), wa = true;   // the WhatsApp cart reminder is on by default (no tick box shown)
   const [errs, setErrs] = useState({}), [googleDown, setGoogleDown] = useState(false);
   const [quote, setQuote] = useState(null), [tok, setTok] = useState({ ready: true, advance: 0 }), [note, setNote] = useState("");
   const idem = useRef("");
@@ -54,10 +63,13 @@ export default function CheckoutForm({ modal = false, onClose }) {
   const contactOk = f.name.trim().length > 1 && /^\S+@\S+\.\S+$/.test(f.email) && f.phone.replace(/\D/g, "").length >= 10;
   const addrOk = /^\d{6}$/.test(f.pin) && f.line1.trim().length > 0 && f.area.trim().length > 1 && f.line2.trim().length > 1 && f.city.trim() && f.state;
   const pinOk = /^\d{6}$/.test(f.pin) && !!f.city && !!f.state;       // the PIN list knew this PIN: show the summary and payment
-  const codOk = cfg.codEnabled && quote?.codOk !== false;
-  const adv = method === "cod" && tok.advance > 0 ? tok.advance : 0;
+  const codOk = cfg.codEnabled && (cfg.codFullOn || (cfg.codParts || []).some((p) => p.pct > 0)) && quote?.codOk !== false;
+  const parts = useMemo(() => codPartOptions(cfg), [cfg]);
+  const curPlan = parts.some((p) => p.key === plan) ? plan : parts[0]?.key || "full";   // first pay-now option is pre-selected
+  const adv = method === "cod" && curPlan === "full" && tok.advance > 0 ? tok.advance : 0;
   const online = useMemo(() => priceOrder({ subtotal, method: "online", cfg, discount: rule }), [subtotal, cfg, rule]);
-  const cod = useMemo(() => priceOrder({ subtotal, method: "cod", cfg, discount: rule, advance: adv }), [subtotal, cfg, rule, adv]);
+  const cod = useMemo(() => priceOrder({ subtotal, method: "cod", cfg, discount: rule, advance: adv, plan: curPlan }), [subtotal, cfg, rule, adv, curPlan]);
+  const planQ = useMemo(() => Object.fromEntries([...parts.map((p) => p.key), "full"].map((k) => [k, priceOrder({ subtotal, method: "cod", cfg, discount: rule, plan: k, advance: k === "full" ? adv : 0 })])), [subtotal, cfg, rule, parts, adv]);
   const price = method === "cod" ? cod : online;
   const save = Math.max(0, cod.total - online.total);
 
@@ -74,7 +86,7 @@ export default function CheckoutForm({ modal = false, onClose }) {
     return e;
   }
   const ORDER = ["name", "email", "phone", "line1", "line2", "area", "pin"], FID = { name: "name", email: "email", phone: "phone", line1: "l1", line2: "l2", area: "area", pin: "pin" };
-  const payload = () => ({ items: items.map((i) => ({ id: i.id, size: i.size, qty: i.qty, color: i.color || "" })), code: rule?.code || "", customer: { name: f.name, email: f.email, phone: f.phone }, address: { line1: f.line1, line2: f.line2, area: f.area, city: f.city, state: f.state, pin: f.pin }, geo: geo || null, vid: ids().vid, googleDown });
+  const payload = () => ({ items: items.map((i) => ({ id: i.id, size: i.size, qty: i.qty, color: i.color || "" })), code: rule?.code || "", customer: { name: f.name, email: f.email, phone: f.phone }, address: { line1: f.line1, line2: f.line2, area: f.area, city: f.city, state: f.state, pin: f.pin }, geo: geo || null, vid: ids().vid, googleDown, plan: method === "cod" ? curPlan : "" });
 
   // what each method costs at this PIN, and whether COD is offered here (server answer)
   useEffect(() => {
@@ -88,7 +100,7 @@ export default function CheckoutForm({ modal = false, onClose }) {
 
   // COD picked and the form is complete: ask the server whether an advance (token) is needed. The answer is only an amount.
   useEffect(() => {
-    if (method !== "cod" || !pinOk || Object.keys(validate()).length) { setTok({ ready: true, advance: 0 }); return; }
+    if (method !== "cod" || curPlan !== "full" || !pinOk || Object.keys(validate()).length) { setTok({ ready: true, advance: 0 }); return; }
     setTok((x) => ({ ...x, ready: false }));
     const t = setTimeout(async () => {
       const d = await fetch("/api/checkout/risk-quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload(), method: "cod" }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -96,7 +108,7 @@ export default function CheckoutForm({ modal = false, onClose }) {
       if (d && d.cod === false) setMethod("online");
     }, 600);
     return () => clearTimeout(t);
-  }, [method, f.name, f.email, f.phone, f.line1, f.line2, f.area, f.pin, f.city, items, rule, geo]); // eslint-disable-line
+  }, [method, curPlan, f.name, f.email, f.phone, f.line1, f.line2, f.area, f.pin, f.city, items, rule, geo]); // eslint-disable-line
 
   async function applyCode() {
     setCodeMsg(null); if (!code.trim()) return;
@@ -176,8 +188,6 @@ export default function CheckoutForm({ modal = false, onClose }) {
           <div className="field"><label htmlFor="name">Full name</label><input id="name" autoComplete="name" value={f.name} onChange={set("name")} aria-invalid={!!errs.name} />{errs.name && <p className="hint bad" role="alert">{errs.name}</p>}</div>
           <div className="field"><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" inputMode="email" value={f.email} onChange={set("email")} aria-invalid={!!errs.email} />{errs.email && <p className="hint bad" role="alert">{errs.email}</p>}</div>
           <div className="field"><label htmlFor="phone">Phone</label><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number" value={f.phone} onChange={set("phone")} aria-invalid={!!errs.phone} />{errs.phone && <p className="hint bad" role="alert">{errs.phone}</p>}</div>
-          <p className="hint">Order updates and your account login use this email. We also send your order confirmation and tracking on WhatsApp.</p>
-          <label className="wa-opt"><input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /> Also remind me on WhatsApp if I leave something in my bag</label>
         </div>
       </section>
 
@@ -197,8 +207,10 @@ export default function CheckoutForm({ modal = false, onClose }) {
               <div className="code-row">{rule ? <div className="code-ok"><b>{rule.code}</b> applied <button type="button" onClick={() => { setRule(null); setCode(""); setCodeMsg(null); }}>Remove</button></div> : <><input aria-label="Discount code" placeholder="Discount code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyCode())} /><button type="button" onClick={applyCode}>Apply</button></>}</div>
               {codeMsg && <p className={"hint" + (codeMsg.ok ? " ok" : " bad")}>{codeMsg.t}</p>}
               <div className="line"><span>Subtotal</span><span>{inr(price.subtotal)}</span></div>
-              {price.discount > 0 && <div className="line save"><span>Discount</span><span>−{inr(price.discount)}</span></div>}
-              <div className="line"><span>{method === "cod" ? "COD delivery fee" : "Shipping"}</span><span>{price.shipping ? inr(price.shipping) : "Free"}</span></div>
+              {price.discount - price.planSave > 0 && <div className="line save"><span>Discount code</span><span>−{inr(price.discount - price.planSave)}</span></div>}
+              {price.planSave > 0 && <div className="line save"><span>{method === "online" ? "Online payment discount" : "You save for paying now"}</span><span>−{inr(price.planSave)}</span></div>}
+              <div className="line"><span>Shipping</span><span>{price.shipOnly ? inr(price.shipOnly) : "Free"}</span></div>
+              {price.codCharge > 0 && <div className="line"><span>COD charge</span><span>{inr(price.codCharge)}</span></div>}
               <div className="line tot"><span>Total</span><span>{inr(price.total)}</span></div>
               {method === "cod" && price.payNow > 0 && <div className="line split"><span>Pay now (advance)</span><span>{inr(price.payNow)}</span></div>}
               {method === "cod" && <div className="line split"><span>{price.payNow > 0 ? "Pay in cash on delivery" : "Pay in cash on delivery (total)"}</span><span>{inr(price.due)}</span></div>}
@@ -209,7 +221,7 @@ export default function CheckoutForm({ modal = false, onClose }) {
             <h2><i>04</i>Payment</h2>
             <div className="pay-opts" role="radiogroup" aria-label="Payment method">
               <label className={"pay-opt" + (method === "online" ? " on" : "")}>
-                <span className={"pay-chip" + (online.shipping === 0 ? " free" : "")}>{online.shipping === 0 ? "Free shipping" : cfg.min > 0 ? `Free shipping above ${inr(cfg.min)}` : `Shipping ${inr(online.shipping)}`}</span>
+                <span className={"pay-chip" + (online.planSave > 0 || online.shipping === 0 ? " free" : "")}>{online.planSave > 0 ? `Save ${inr(online.planSave)}${online.shipping === 0 ? " + free delivery" : ""}` : online.shipping === 0 ? "Free shipping" : cfg.shipMode === "min" && cfg.min > 0 ? `Free shipping above ${inr(cfg.min)}` : `Shipping ${inr(online.shipping)}`}</span>
                 <input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} />
                 <span className="dot" />
                 <span className="pt"><b>Pay online</b><small>UPI · Cards · Netbanking · Wallets · EMI. Opens the secure Razorpay window.</small></span>
@@ -217,18 +229,33 @@ export default function CheckoutForm({ modal = false, onClose }) {
               </label>
               {cfg.codEnabled && (
                 <label className={"pay-opt cod" + (method === "cod" ? " on" : "") + (!codOk ? " off" : "")} aria-disabled={!codOk}>
-                  <span className="pay-chip cod">{inr(cfg.codFee)} COD shipping extra</span>
+                  <span className={"pay-chip cod" + (Math.max(0, ...parts.map((p) => p.save)) > 0 ? " free" : "")}>{parts.length && Math.max(0, ...parts.map((p) => p.save)) > 0 ? `Pay part now, save up to ${inr(Math.max(...parts.map((p) => p.save)))}` : "Cash on delivery"}</span>
                   <input type="radio" name="m" checked={method === "cod"} disabled={!codOk} onChange={() => codOk && setMethod("cod")} />
                   <span className="dot" />
-                  <span className="pt"><b>Cash on delivery</b>{!codOk ? <small>Cash on delivery isn&apos;t available for this PIN.{save > 0 ? ` Pay online and save ${inr(save)}.` : " Please pay online."}</small> : adv > 0
-                    ? <small className="tokline">An advance of {inr(adv)} is needed for cash on delivery on this order. Pay {inr(adv)} now and {inr(cod.due)} on delivery.</small>
-                    : cfg.codPct > 0
-                    ? <small>Pay <b>{cfg.codPct}%</b> now ({inr(cod.payNow)}) to confirm your order, and the rest ({inr(cod.due)}) in cash when it arrives. A <b>{inr(cfg.codFee)} COD delivery fee</b> is added.</small>
-                    : <small>Pay in cash when it arrives. A <b>{inr(cfg.codFee)} COD delivery fee</b> is added.{cfg.codOtp && " We confirm your number with a 4-digit WhatsApp code."}</small>}</span>
+                  <span className="pt"><b>Cash on delivery</b>{!codOk ? <small>Cash on delivery isn&apos;t available for this PIN.{save > 0 ? ` Pay online and save ${inr(save)}.` : " Please pay online."}</small> : <small>{parts.length ? "Pay a small part now and the rest when it arrives" : "Pay in cash when it arrives"}.</small>}</span>
                   <span className="pa">{inr(cod.total)}</span>
                 </label>
               )}
             </div>
+            {method === "cod" && codOk && (
+              <div className="cod-plans" role="radiogroup" aria-label="Cash on delivery option">
+                {parts.map((p) => { const q = planQ[p.key]; return (
+                  <label key={p.key} className={"plan" + (curPlan === p.key ? " on" : "")}>
+                    <input type="radio" name="plan" checked={curPlan === p.key} onChange={() => setPlan(p.key)} /><span className="dot" />
+                    <span className="pt"><b>Pay {p.pct}% now ({inr(q.payNow)})</b><small>Balance {inr(q.due)} in cash on delivery.</small>
+                      <span className="chips">{q.planSave > 0 && <i className="g">Save {inr(q.planSave)}</i>}{q.shipOnly === 0 && <i className="g">Free delivery</i>}<i className="g">No COD charge</i></span></span>
+                    <span className="pa">{inr(q.total)}</span>
+                  </label>); })}
+                {cfg.codFullOn && (() => { const q = planQ.full; return (
+                  <label className={"plan" + (curPlan === "full" ? " on" : "")}>
+                    <input type="radio" name="plan" checked={curPlan === "full"} onChange={() => setPlan("full")} /><span className="dot" />
+                    <span className="pt"><b>Pay everything on delivery</b>
+                      {adv > 0 ? <small className="tokline">An advance of {inr(adv)} is needed for cash on delivery on this order. Pay {inr(adv)} now and {inr(q.due)} on delivery.</small>
+                        : <small>{q.codCharge > 0 ? `${inr(q.codCharge)} COD charge` : "No COD charge"}{q.shipOnly > 0 ? ` + ${inr(q.shipOnly)} shipping` : ""}.{cfg.codOtp ? " We confirm your number on WhatsApp." : ""}</small>}</span>
+                    <span className="pa">{inr(q.total)}</span>
+                  </label>); })()}
+              </div>
+            )}
           </section>
 
           {err && <p className="msg-err" role="alert">{err}</p>}

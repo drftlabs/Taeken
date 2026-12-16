@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { serviceClient, sessionClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/data";
-import { priceOrder } from "@/lib/pricing";
+import { priceOrder, codPartOptions } from "@/lib/pricing";
 import { markPaid } from "@/lib/orders";
 import { checkToken, normalizePhone } from "@/lib/otp";
 import { getPin } from "@/lib/pinData";
@@ -27,6 +27,9 @@ export async function POST(req) {
   const p = await prepare(sb, body, s);
   if (p.fail) return NextResponse.json({ error: p.fail.error }, { status: p.fail.status });
   const { customer, address, geo, items, subtotal, rule, cfg, method, vid } = p;
+  // which COD option: "full" (all in cash) or "p1"/"p2" (pay a share now). Online orders have no plan.
+  const wanted = clean(body.plan, 6), plan = method !== "cod" ? "" : codPartOptions(cfg).some((o) => o.key === wanted) ? wanted : "full";
+  if (method === "cod" && plan === "full" && !cfg.codFullOn) return NextResponse.json({ error: "Please choose how much to pay now for cash on delivery." }, { status: 400 });
   if (!customer.name || !/^\S+@\S+\.\S+$/.test(customer.email) || customer.phone.replace(/\D/g, "").length < 10) return NextResponse.json({ error: "Please enter your name, a valid email and a 10-digit phone number." }, { status: 400 });
   if (!address.line1 || !address.city || !address.state || !/^\d{6}$/.test(address.pin)) return NextResponse.json({ error: "Please complete your delivery address (6-digit pin code)." }, { status: 400 });
   if (method === "cod" && !cfg.codEnabled) return NextResponse.json({ error: "Cash on delivery isn't available right now." }, { status: 400 });
@@ -43,7 +46,7 @@ export async function POST(req) {
   }
 
   // COD at a PIN where the courier / admin says no COD: refuse with the saving, never silently switch
-  const base0 = priceOrder({ subtotal, method, cfg, discount: rule });
+  const base0 = priceOrder({ subtotal, method, cfg, discount: rule, plan });
   const risk = await assess(sb, { req, body, customer, address, geo, items, total: base0.total, orderValue: Math.max(0, subtotal - (base0.discount || 0)), method, s, vid, googleDown: p.googleDown, googleState: geo?.googleState }).catch((e) => { console.error("[risk]", e.message); return null; });
   if (method === "cod" && risk?.cod.available === false) {
     const onl = priceOrder({ subtotal, method: "online", cfg, discount: rule }), save = Math.max(0, base0.total - onl.total);
@@ -51,9 +54,9 @@ export async function POST(req) {
   }
 
   // COD token: only when the rules ask for it and the mode is On. It is part of the advance and is deducted from the cash due.
-  const tokenRequired = !!(method === "cod" && risk?.res.tokenRequired);
+  const tokenRequired = !!(method === "cod" && plan === "full" && risk?.res.tokenRequired);   // a part-pay option is already an advance
   const advance = tokenRequired ? tokenSplit(base0.total, risk.res.tokenAmount).advance : 0;
-  const price = priceOrder({ subtotal, method, cfg, discount: rule, advance });
+  const price = priceOrder({ subtotal, method, cfg, discount: rule, advance, plan });
   const eT = Number(body.expectedTotal), eD = Number(body.expectedDue);
   if ((Number.isFinite(eT) && body.expectedTotal != null && eT !== price.total) || (Number.isFinite(eD) && body.expectedDue != null && eD !== price.due))
     return NextResponse.json({ error: "The amount changed. Please check the new figures.", changed: true, total: price.total, due: price.due, payNow: price.payNow, advance }, { status: 409 });
@@ -77,7 +80,7 @@ export async function POST(req) {
   const baseRow = { user_id: userId, email: customer.email, phone: customer.phone, name: customer.name, shipping_address: address, items, subtotal, shipping: price.shipping, total: price.total, status: "pending_payment" };
   const extra = { payment_method: method, amount_due: price.due, discount: price.discount, discount_code: price.discount ? rule.code : null, ...(verified ? { phone_verified: true } : {}) };
   const addrCols = { address_lat: geo?.lat ?? null, address_lng: geo?.lng ?? null, address_source: geo?.source || "typed", google_pin: geo?.googlePin || null, address_check: chk.result, address_reasons: chk.reasons, visitor_id: vid || null };
-  const riskCols = key ? { idem_key: key } : {};
+  const riskCols = { ...(key ? { idem_key: key } : {}), ...(plan ? { pay_plan: plan } : {}) };
   // newest columns first; each older tier is used only if the database has not been migrated yet (42703 = unknown column)
   const tiers = [{ ...baseRow, ...extra, ...addrCols, ...riskCols }, { ...baseRow, ...extra, ...addrCols }, { ...baseRow, ...extra }, ...(method === "online" && !price.discount ? [baseRow] : [])];
   let order = null, error = null;
@@ -96,7 +99,7 @@ export async function POST(req) {
   }
   try {
     const rzp = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
-    const ro = await rzp.orders.create({ amount: price.payNow * 100, currency: "INR", receipt: order.order_number, notes: { order_id: order.id, method, ...(tokenRequired ? { token: "1" } : {}) } });
+    const ro = await rzp.orders.create({ amount: price.payNow * 100, currency: "INR", receipt: order.order_number, notes: { order_id: order.id, method, plan, ...(tokenRequired ? { token: "1" } : {}) } });
     await sb.from("orders").update({ razorpay_order_id: ro.id }).eq("id", order.id);
     return NextResponse.json({ orderId: order.id, orderNumber: order.order_number, rzpOrderId: ro.id, amount: price.payNow * 100, due: price.due, total: price.total, method, token: tokenRequired, key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID, prefill: customer });
   } catch (e) {

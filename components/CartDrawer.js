@@ -15,7 +15,7 @@ export default function CartDrawer() {
     const esc = (e) => e.key === "Escape" && setDrawer(false);
     addEventListener("keydown", esc); return () => removeEventListener("keydown", esc);
   }, [drawer, setDrawer]);
-  const toFree = Math.max(0, shipping.min - subtotal);
+  const toFree = shipping.shipMode === "min" || !shipping.shipMode ? Math.max(0, shipping.min - subtotal) : 0;
   return (
     <div className={"drawer" + (drawer ? " open" : "")} inert={drawer ? undefined : ""}>
       <div className="scrim" onClick={() => setDrawer(false)} />
@@ -26,7 +26,7 @@ export default function CartDrawer() {
             <div className="ebag"><b>Your bag is empty</b><p>Pick a pair from the latest drop.</p><Link className="btn" href="/collections/all" onClick={() => setDrawer(false)}>Shop the collection <Arrow /></Link></div>
           ) : (
             <>
-              <p style={{ fontSize: 12, color: "var(--concrete)", padding: "14px 0 4px", letterSpacing: ".06em" }}>{toFree > 0 ? <>Add <b style={{ color: "var(--chalk)" }}>{inr(toFree)}</b> more for free shipping</> : <b style={{ color: "var(--chalk)" }}>You've unlocked free shipping</b>}</p>
+              {shipping.shipMode !== "paid" && <p style={{ fontSize: 12, color: "var(--concrete)", padding: "14px 0 4px", letterSpacing: ".06em" }}>{toFree > 0 ? <>Add <b style={{ color: "var(--chalk)" }}>{inr(toFree)}</b> more for free shipping</> : <b style={{ color: "var(--chalk)" }}>You've unlocked free shipping</b>}</p>}
               {items.map((i) => (
                 <div className="li" key={i.id + i.size + (i.color || "")}>
                   <div className="thumb">{i.image && <img src={optimg(i.image, 256)} alt={i.name} />}</div>
