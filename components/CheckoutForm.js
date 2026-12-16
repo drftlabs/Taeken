@@ -65,7 +65,7 @@ export default function CheckoutForm({ modal = false, onClose }) {
   const pinOk = /^\d{6}$/.test(f.pin) && !!f.city && !!f.state;       // the PIN list knew this PIN: show the summary and payment
   const codOk = cfg.codEnabled && (cfg.codFullOn || (cfg.codParts || []).some((p) => p.pct > 0)) && quote?.codOk !== false;
   const parts = useMemo(() => codPartOptions(cfg), [cfg]);
-  const curPlan = parts.some((p) => p.key === plan) ? plan : parts[0]?.key || "full";   // first pay-now option is pre-selected
+  const curPlan = plan === "full" && cfg.codFullOn ? "full" : parts.some((p) => p.key === plan) ? plan : parts[0]?.key || "full";   // first pay-now option is pre-selected
   const adv = method === "cod" && curPlan === "full" && tok.advance > 0 ? tok.advance : 0;
   const online = useMemo(() => priceOrder({ subtotal, method: "online", cfg, discount: rule }), [subtotal, cfg, rule]);
   const cod = useMemo(() => priceOrder({ subtotal, method: "cod", cfg, discount: rule, advance: adv, plan: curPlan }), [subtotal, cfg, rule, adv, curPlan]);
